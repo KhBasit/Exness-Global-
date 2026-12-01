@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ApexTrade - Mobile Trading & Wallet</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        apex: {
+                            bg: '#0B0E11',
+                            card: '#161A1E',
+                            surface: '#1E2329',
+                            hover: '#2B3139',
+                            yellow: '#FCD535',
+                            yellowHover: '#E5C02B',
+                            text: '#EAECEF',
+                            muted: '#848E9C',
+                            green: '#0ECB81',
+                            red: '#F6465D',
+                            blue: '#3861FB',
+                            border: '#23282E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Hide scrollbars for native app feel */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Smooth View Transitions */
+        .view-page {
+            display: none;
+            animation: slideFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .view-page.active {
+            display: flex;
+        }
+
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Price Tick Flash Animations */
+        @keyframes flashGreen {
+            0% { color: #0ECB81; }
+            100% { color: inherit; }
+        }
+        @keyframes flashRed {
+            0% { color: #F6465D; }
+            100% { color: inherit; }
+        }
+        .tick-up { animation: flashGreen 0.7s ease-out; }
+        .tick-down { animation: flashRed 0.7s ease-out; }
+    </style>
+</head>
+<body class="bg-[#050709] text-apex-text font-sans antialiased flex items-center justify-center min-h-screen sm:py-4 selection:bg-apex-yellow selection:text-black">
+
+    <!-- Mobile App Shell Container -->
+    <div id="app-shell" class="w-full max-w-[430px] h-[100dvh] sm:h-[860px] bg-apex-bg relative sm:rounded-[42px] sm:border-[10px] sm:border-[#1A1E24] shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col">
+
+        <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
+        <div id="main-viewport" class="flex-1 overflow-y-auto no-scrollbar pb-[78px] relative">
+
+            <!-- 1. ACCOUNTS VIEW -->
+            <div id="view-accounts" class="view-page active flex-col min-h-full">
+                <!-- Top Utility Bar -->
+                <div class="flex justify-end items-center px-5 pt-5 pb-1 gap-5 text-apex-muted">
+                    <button onclick="showToast('No recent system alerts')" class="hover:text-white transition-colors p-1">
+                        <i class="fa-regular fa-clock text-[19px]"></i>
+                    </button>
+                    <button onclick="openNotificationsModal()" class="relative hover:text-white transition-colors p-1">
+                        <i class="fa-regular fa-bell text-[19px]"></i>
+                        <span class="absolute top-1 right-1 w-2 h-2 bg-apex-red rounded-full ring-2 ring-apex-bg"></span>
+                    </button>
+                </div>
+
+                <!-- Header -->
+                <div class="px-5 mb-4 flex justify-between items-center">
+                    <h1 class="text-[30px] font-extrabold tracking-tight text-white">Accounts</h1>
+                    <button onclick="openAccountDetailsModal()" class="w-9 h-9 rounded-full bg-apex-card hover:bg-apex-surface flex items-center justify-center text-apex-muted hover:text-white border border-apex-border transition-colors">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                    </button>
+                </div>
+
+                <!-- Dismissible Top Trending Banner -->
+                <div id="promo-banner" class="mx-4 bg-gradient-to-r from-[#0E261B] via-[#0B1F16] to-[#0E2319] rounded-2xl p-4 relative overflow-hidden mb-4 border border-[#1B3B2B] transition-all">
+                    <div class="w-[75%] relative z-10 cursor-pointer" onclick="switchTab('trade')">
+                        <p class="font-bold text-white text-[15px] leading-snug mb-1 flex items-center gap-1.5">
+                            Top trending <span>🔥</span>
+                        </p>
+                        <p class="text-apex-muted text-[13px]">What's hot among traders?</p>
+                    </div>
+                    <!-- Stylized 3D-like sphere/stand graphic matching screenshot -->
+                    <div class="absolute right-5 -bottom-3 pointer-events-none opacity-90">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-gray-200 via-gray-400 to-gray-600 shadow-lg"></div>
+                        <div class="w-14 h-5 border-t-2 border-l-2 border-r-2 border-gray-500 transform -skew-x-12 -mt-1"></div>
+                    </div>
+                    <button onclick="dismissBanner()" class="absolute top-2.5 right-2.5 text-apex-muted hover:text-white w-6 h-6 flex items-center justify-center rounded-full z-20">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Primary Account Card -->
+                <div class="mx-4 bg-apex-card rounded-[24px] p-5 border border-apex-border shadow-lg">
+                    <!-- Name & Account ID -->
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">
+                                <span class="text-gray-200 font-semibold">Khawaja Muhammad Basit</span>
+                                <span class="text-apex-muted"># 253479081</span>
+                            </div>
+                            <div class="flex gap-2 mt-2.5">
+                                <span class="bg-apex-surface text-gray-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-white/5">MT5</span>
+                                <span class="bg-apex-surface text-gray-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-white/5">Pro</span>
+                            </div>
+                        </div>
+                        <button onclick="openAccountDetailsModal()" class="w-8 h-8 rounded-full bg-apex-surface hover:bg-apex-hover flex items-center justify-center text-apex-muted hover:text-white transition-colors">
+                            <i class="fa-solid fa-gear text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Prominent Balance Display -->
+                    <div class="mt-6 mb-7">
+                        <div class="flex items-baseline gap-2">
+                            <h2 id="main-balance-display" class="text-[32px] font-extrabold tracking-tight text-white">1,320.00 USDT</h2>
+                        </div>
+                        <p class="text-[11px] text-apex-muted mt-0.5">Equity: <span id="main-equity-display" class="text-gray-300 font-medium">1,320.00 USDT</span> • Leverage <span id="main-leverage-sub">1:Unlimited</span></p>
+                    </div>
+
+                    <!-- 4 Circular Action Buttons -->
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <button onclick="switchTab('trade')" class="flex flex-col items-center gap-2 group">
+                            <div class="w-[52px] h-[52px] rounded-full bg-apex-yellow group-hover:bg-apex-yellowHover text-black flex items-center justify-center text-lg shadow-md shadow-apex-yellow/10 group-active:scale-95 transition-all">
+                                <i class="fa-solid fa-sliders rotate-90"></i>
+                            </div>
+                            <span class="text-[12px] text-gray-300 font-medium">Trade</span>
+                        </button>
+
+                        <button onclick="openFullPaymentScreen('deposit')" class="flex flex-col items-center gap-2 group">
+                            <div class="w-[52px] h-[52px] rounded-full bg-apex-surface group-hover:bg-apex-hover text-gray-200 flex items-center justify-center text-lg group-active:scale-95 transition-all border border-white/5">
+                                <i class="fa-solid fa-arrow-down"></i>
+                            </div>
+                            <span class="text-[12px] text-gray-300 font-medium">Deposit</span>
+                        </button>
+
+                        <button id="main-withdraw-btn" onclick="openWithdrawSheet()" class="flex flex-col items-center gap-2 group">
+                            <div class="w-[52px] h-[52px] rounded-full bg-apex-surface group-hover:bg-apex-hover text-gray-200 flex items-center justify-center text-lg group-active:scale-95 transition-all border border-white/5">
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[15px]"></i>
+                            </div>
+                            <span class="text-[12px] text-gray-300 font-medium">Withdraw</span>
+                        </button>
+
+                        <button onclick="openTransferSheet()" class="flex flex-col items-center gap-2 group">
+                            <div class="w-[52px] h-[52px] rounded-full bg-apex-surface group-hover:bg-apex-hover text-gray-200 flex items-center justify-center text-lg group-active:scale-95 transition-all border border-white/5">
+                                <i class="fa-solid fa-right-left text-[15px]"></i>
+                            </div>
+                            <span class="text-[12px] text-gray-300 font-medium">Transfer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Orders Sub-Tabs (Open / Pending / Closed) -->
+                <div class="px-5 mt-6 flex justify-between items-center border-b border-apex-border text-[14px]">
+                    <div class="flex gap-6">
+                        <button onclick="switchOrderTab('open')" id="order-tab-open" class="pb-3 text-white font-semibold border-b-2 border-white transition-colors">
+                            Open <span id="open-orders-badge" class="hidden ml-1 bg-apex-surface text-apex-yellow text-[11px] px-1.5 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button onclick="switchOrderTab('pending')" id="order-tab-pending" class="pb-3 text-apex-muted font-medium border-b-2 border-transparent hover:text-gray-300 transition-colors">
+                            Pending
+                        </button>
+                        <button onclick="switchOrderTab('closed')" id="order-tab-closed" class="pb-3 text-apex-muted font-medium border-b-2 border-transparent hover:text-gray-300 transition-colors">
+                            Closed
+                        </button>
+                    </div>
+                    <button onclick="showToast('Sorted by latest execution')" class="pb-3 text-apex-muted hover:text-white">
+                        <i class="fa-solid fa-arrow-down-up-across-line text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Orders Content Area -->
+                <div id="orders-container" class="px-4 pt-4 pb-4">
+                    <!-- Empty State + Watch Cards (Default) -->
+                    <div id="empty-orders-view">
+                        <p class="text-[13px] text-gray-300 font-medium mb-3 px-1">No open orders. Find your next trade:</p>
+                        
+                        <!-- Horizontal Scrollable Market Watch Cards -->
+                        <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-2">
+                            <!-- Watch Card 1: BTC -->
+                            <div onclick="openOrderModal('BTC/USD')" class="min-w-[125px] bg-apex-card hover:bg-apex-surface border border-apex-border rounded-2xl p-3.5 flex flex-col items-center text-center cursor-pointer transition-colors flex-shrink-0">
+                                <span class="text-xs font-bold text-white mb-2">BTC</span>
+                                <div class="w-8 h-8 rounded-full bg-[#F7931A] text-white flex items-center justify-center text-sm mb-2.5 shadow">
+                                    <i class="fa-brands fa-bitcoin"></i>
+                                </div>
+                                <span id="watch-btc-price" class="text-[13px] font-bold text-white mb-1.5">75727.16</span>
+                                <span id="watch-btc-change" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-apex-red/15 text-apex-red">↓ -0.03%</span>
+                            </div>
+
+                            <!-- Watch Card 2: ETH -->
+                            <div onclick="openOrderModal('ETH/USD')" class="min-w-[125px] bg-apex-card hover:bg-apex-surface border border-apex-border rounded-2xl p-3.5 flex flex-col items-center text-center cursor-pointer transition-colors flex-shrink-0">
+                                <span class="text-xs font-bold text-white mb-2">ETH</span>
+                                <div class="w-8 h-8 rounded-full bg-[#627EEA] text-white flex items-center justify-center text-sm mb-2.5 shadow">
+                                    <i class="fa-brands fa-ethereum"></i>
+                                </div>
+                                <span id="watch-eth-price" class="text-[13px] font-bold text-white mb-1.5">2230.17</span>
+                                <span id="watch-eth-change" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-apex-red/15 text-apex-red">↓ -0.27%</span>
+                            </div>
+
+                            <!-- Watch Card 3: XAU/USD -->
+                            <div onclick="openOrderModal('XAU/USD')" class="min-w-[125px] bg-apex-card hover:bg-apex-surface border border-apex-border rounded-2xl p-3.5 flex flex-col items-center text-center cursor-pointer transition-colors flex-shrink-0">
+                                <span class="text-xs font-bold text-white mb-2">XAU/USD</span>
+                                <div class="w-8 h-8 rounded-full bg-apex-yellow/20 text-apex-yellow flex items-center justify-center text-sm mb-2.5 border border-apex-yellow/30">
+                                    <i class="fa-solid fa-coins"></i>
+                                </div>
+                                <span id="watch-xau-price" class="text-[13px] font-bold text-white mb-1.5">3626.00</span>
+                                <span id="watch-xau-change" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-apex-green/15 text-apex-green">↑ +0.42%</span>
+                            </div>
+
+                            <!-- Watch Card 4: EUR/USD -->
+                            <div onclick="openOrderModal('EUR/USD')" class="min-w-[125px] bg-apex-card hover:bg-apex-surface border border-apex-border rounded-2xl p-3.5 flex flex-col items-center text-center cursor-pointer transition-colors flex-shrink-0">
+                                <span class="text-xs font-bold text-white mb-2">EUR/USD</span>
+                                <div class="w-8 h-8 rounded-full bg-apex-blue/20 text-apex-blue flex items-center justify-center text-xs font-bold mb-2.5 border border-apex-blue/30">
+                                    €/$
+                                </div>
+                                <span id="watch-eur-price" class="text-[13px] font-bold text-white mb-1.5">1.0842</span>
+                                <span id="watch-eur-change" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-apex-red/15 text-apex-red">↓ -0.14%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Open Orders List -->
+                    <div id="active-orders-list" class="space-y-2.5 hidden"></div>
+                </div>
+            </div>
+
+            <!-- 2. TRADE VIEW -->
+            <div id="view-trade" class="view-page flex-col min-h-full">
+                <!-- Sticky Header -->
+                <div class="pt-5 pb-2 px-4 sticky top-0 bg-apex-bg/95 backdrop-blur-md z-20 border-b border-apex-border">
+                    <!-- Top Balance Pill -->
+                    <div class="flex justify-center w-full mb-3">
+                        <button onclick="switchTab('accounts')" class="bg-apex-card hover:bg-apex-surface px-4 py-1.5 rounded-full flex items-center gap-2 text-xs border border-apex-border transition-colors">
+                            <span class="w-2 h-2 rounded-full bg-apex-green"></span>
+                            <span id="trade-top-balance" class="font-bold text-white">1,320.00 USDT</span>
+                            <i class="fa-solid fa-ellipsis-vertical text-apex-muted"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="flex justify-between items-center mb-3">
+                        <h1 class="text-[28px] font-extrabold text-white">Trade</h1>
+                        <button onclick="showToast('Price alerts active')" class="text-apex-muted hover:text-white p-1">
+                            <i class="fa-regular fa-clock text-xl"></i>
+                        </button>
+                    </div>
+
+                    <!-- Sub-tabs + Search Toggle -->
+                    <div class="flex justify-between items-center text-[14px]">
+                        <div class="flex gap-5">
+                            <button onclick="filterTradeCategory('all', this)" class="trade-cat-btn pb-2.5 text-white font-semibold border-b-2 border-white">Favorites</button>
+                            <button onclick="filterTradeCategory('popular', this)" class="trade-cat-btn pb-2.5 text-apex-muted font-medium border-b-2 border-transparent">Most traded</button>
+                            <button onclick="filterTradeCategory('movers', this)" class="trade-cat-btn pb-2.5 text-apex-muted font-medium border-b-2 border-transparent">Top Movers</button>
+                        </div>
+                        <button onclick="toggleTradeSearch()" class="text-apex-muted hover:text-white pb-2.5 px-1">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </button>
+                    </div>
+
+                    <!-- Collapsible Search Input -->
+                    <div id="trade-search-box" class="hidden pt-2 pb-1">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-apex-muted text-xs"></i>
+                            <input type="text" id="trade-search-input" oninput="renderTradeInstruments()" placeholder="Search symbol (e.g. XAU, BTC, EUR)..." class="w-full bg-apex-card border border-apex-border rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-apex-muted focus:outline-none focus:border-apex-yellow">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="px-4 py-3 flex gap-2.5">
+                    <button onclick="showToast('Sorted manually')" class="bg-apex-card text-gray-300 px-3.5 py-1.5 rounded-full text-[12px] font-medium border border-apex-border">Sorted manually</button>
+                    <button onclick="showToast('Watchlist edit mode')" class="bg-apex-card text-gray-300 px-3.5 py-1.5 rounded-full text-[12px] font-medium border border-apex-border flex items-center gap-1.5">
+                        Edit <i class="fa-solid fa-pen-to-square text-[10px]"></i>
+                    </button>
+                </div>
+
+                <!-- Instruments List -->
+                <div id="trade-instruments-list" class="px-4 space-y-2.5 pb-6">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- 3. INSIGHTS VIEW -->
+            <div id="view-insights" class="view-page flex-col min-h-full px-4 pt-5 pb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h1 class="text-[28px] font-extrabold text-white">Insights</h1>
+                    <span class="bg-apex-yellow/15 text-apex-yellow text-[11px] font-bold px-2.5 py-1 rounded-full">LIVE FEED</span>
+                </div>
+
+                <!-- Trading Signals Section -->
+                <h2 class="text-sm font-bold text-gray-300 uppercase tracking-wider mb-3">Analyst Trading Signals</h2>
+                <div class="space-y-3 mb-6">
+                    <div onclick="openOrderModal('XAU/USD')" class="bg-apex-card border border-apex-border rounded-2xl p-4 cursor-pointer hover:border-apex-yellow/40 transition-colors">
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-white text-sm">XAU/USD</span>
+                                <span class="bg-apex-green/15 text-apex-green text-[11px] font-bold px-2 py-0.5 rounded">BUY SIGNAL</span>
+                            </div>
+                            <span class="text-[11px] text-apex-muted">12m ago</span>
+                        </div>
+                        <p class="text-xs text-gray-300 leading-relaxed mb-3">Gold rebounds off key intraday support at 2678.00 amid softer Treasury yields. Target resistance at 2698.50.</p>
+                        <div class="flex justify-between text-[11px] text-apex-muted border-t border-apex-border pt-2">
+                            <span>Entry: <strong class="text-white">2684.50</strong></span>
+                            <span>TP: <strong class="text-apex-green">2698.50</strong></span>
+                            <span>SL: <strong class="text-apex-red">2675.00</strong></span>
+                        </div>
+                    </div>
+
+                    <div onclick="openOrderModal('BTC/USD')" class="bg-apex-card border border-apex-border rounded-2xl p-4 cursor-pointer hover:border-apex-yellow/40 transition-colors">
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-white text-sm">BTC/USD</span>
+                                <span class="bg-apex-green/15 text-apex-green text-[11px] font-bold px-2 py-0.5 rounded">BULLISH</span>
+                            </div>
+                            <span class="text-[11px] text-apex-muted">45m ago</span>
+                        </div>
+                        <p class="text-xs text-gray-300 leading-relaxed mb-3">Strong institutional spot inflows keep Bitcoin consolidated above 75,500 support zone.</p>
+                        <div class="flex justify-between text-[11px] text-apex-muted border-t border-apex-border pt-2">
+                            <span>Entry: <strong class="text-white">75727.00</strong></span>
+                            <span>TP: <strong class="text-apex-green">77200.00</strong></span>
+                            <span>SL: <strong class="text-apex-red">74800.00</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Economic Calendar -->
+                <h2 class="text-sm font-bold text-gray-300 uppercase tracking-wider mb-3">Economic Calendar</h2>
+                <div class="bg-apex-card border border-apex-border rounded-2xl divide-y divide-apex-border">
+                    <div class="p-3.5 flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[11px] font-bold text-apex-yellow">18:30 PKT</span>
+                                <span class="text-[11px] bg-apex-red/20 text-apex-red px-1.5 rounded font-semibold">High Impact</span>
+                            </div>
+                            <p class="text-xs font-semibold text-white">USD — ISM Manufacturing PMI</p>
+                        </div>
+                        <div class="text-right text-[11px]">
+                            <div class="text-apex-muted">Forecast: <span class="text-white">47.6</span></div>
+                            <div class="text-apex-muted">Prev: <span class="text-gray-400">46.5</span></div>
+                        </div>
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[11px] font-bold text-apex-muted">20:00 PKT</span>
+                                <span class="text-[11px] bg-apex-yellow/20 text-apex-yellow px-1.5 rounded font-semibold">Medium</span>
+                            </div>
+                            <p class="text-xs font-semibold text-white">EUR — ECB President Speech</p>
+                        </div>
+                        <div class="text-right text-[11px]">
+                            <span class="text-apex-muted">Eurozone</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. PERFORMANCE VIEW -->
+            <div id="view-performance" class="view-page flex-col min-h-full px-4 pt-5 pb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h1 class="text-[28px] font-extrabold text-white">Performance</h1>
+                    <span class="bg-apex-card border border-apex-border text-xs text-gray-300 px-3 py-1 rounded-full font-medium"># 253479081</span>
+                </div>
+
+                <!-- Net Profit Card + SVG Chart -->
+                <div class="bg-apex-card border border-apex-border rounded-3xl p-5 mb-4">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-xs text-apex-muted mb-1">Net Profit (30 Days)</p>
+                            <h2 class="text-2xl font-extrabold text-apex-green">+485.40 USDT</h2>
+                        </div>
+                        <span class="bg-apex-green/15 text-apex-green text-xs font-bold px-2.5 py-1 rounded-lg">+58.1%</span>
+                    </div>
+
+                    <!-- Equity Growth SVG Chart -->
+                    <div class="w-full h-36 pt-2">
+                        <svg viewBox="0 0 320 100" class="w-full h-full overflow-visible">
+                            <defs>
+                                <linearGradient id="equityGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#0ECB81" stop-opacity="0.35"/>
+                                    <stop offset="100%" stop-color="#0ECB81" stop-opacity="0.0"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Grid lines -->
+                            <line x1="0" y1="20" x2="320" y2="20" stroke="#23282E" stroke-dasharray="3,3"/>
+                            <line x1="0" y1="55" x2="320" y2="55" stroke="#23282E" stroke-dasharray="3,3"/>
+                            <line x1="0" y1="90" x2="320" y2="90" stroke="#23282E" stroke-dasharray="3,3"/>
+                            <!-- Area -->
+                            <path d="M0,85 L45,78 L90,82 L135,60 L180,64 L225,38 L270,28 L320,12 L320,95 L0,95 Z" fill="url(#equityGrad)"/>
+                            <!-- Line -->
+                            <path d="M0,85 L45,78 L90,82 L135,60 L180,64 L225,38 L270,28 L320,12" fill="none" stroke="#0ECB81" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- End dot -->
+                            <circle cx="320" cy="12" r="4" fill="#0ECB81" stroke="#0B0E11" stroke-width="2"/>
+                        </svg>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-apex-muted mt-1">
+                        <span>Nov 01</span>
+                        <span>Nov 10</span>
+                        <span>Nov 20</span>
+                        <span>Nov 30</span>
+                    </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-2 gap-3 mb-5">
+                    <div class="bg-apex-card border border-apex-border rounded-2xl p-4">
+                        <span class="text-xs text-apex-muted">Win Rate</span>
+                        <div class="text-xl font-extrabold text-white mt-1">74.2%</div>
+                        <span class="text-[11px] text-apex-green">23W / 8L</span>
+                    </div>
+                    <div class="bg-apex-card border border-apex-border rounded-2xl p-4">
+                        <span class="text-xs text-apex-muted">Total Volume</span>
+                        <div class="text-xl font-extrabold text-white mt-1">42.80 Lots</div>
+                        <span class="text-[11px] text-apex-muted">MT5 Pro</span>
+                    </div>
+                    <div class="bg-apex-card border border-apex-border rounded-2xl p-4">
+                        <span class="text-xs text-apex-muted">Best Trade</span>
+                        <div class="text-lg font-bold text-apex-green mt-1">+142.00 USDT</div>
+                        <span class="text-[11px] text-apex-muted">XAU/USD</span>
+                    </div>
+                    <div class="bg-apex-card border border-apex-border rounded-2xl p-4">
+                        <span class="text-xs text-apex-muted">Profit Factor</span>
+                        <div class="text-lg font-bold text-white mt-1">2.48</div>
+                        <span class="text-[11px] text-apex-green">Healthy</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. PROFILE VIEW -->
+            <div id="view-profile" class="view-page flex-col min-h-full px-4 pt-5 pb-8">
+                <!-- Header -->
+                <div class="flex justify-between items-center mb-5 px-1">
+                    <h1 class="text-[30px] font-extrabold tracking-tight text-white">Profile</h1>
+                    <button onclick="showToast('Security & App Settings')" class="w-9 h-9 rounded-full bg-apex-card border border-apex-border flex items-center justify-center text-gray-200 hover:text-white">
+                        <i class="fa-solid fa-gear text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Account Section -->
+                    <div>
+                        <h3 class="text-white font-bold text-base mb-2.5 px-1">Account</h3>
+                        <div class="bg-apex-card rounded-3xl p-2 border border-apex-border">
+                            <div onclick="toggleEmailMask()" class="flex items-center justify-between p-3 rounded-2xl hover:bg-apex-surface/60 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-apex-surface flex items-center justify-center text-gray-300">
+                                        <i class="fa-solid fa-at"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-white font-medium text-[14px]">Login</div>
+                                        <div id="profile-email-text" class="text-apex-muted text-xs tracking-wider mt-0.5">******@*****.***</div>
+                                    </div>
+                                </div>
+                                <i id="profile-email-eye" class="fa-regular fa-eye-slash text-apex-muted"></i>
+                            </div>
+                            <div class="h-[1px] bg-apex-border mx-4 my-1"></div>
+                            <div onclick="showToast('KYC Identity & Address Verified')" class="flex items-center justify-between p-3 rounded-2xl hover:bg-apex-surface/60 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-apex-surface flex items-center justify-center text-gray-300">
+                                        <i class="fa-regular fa-user"></i>
+                                    </div>
+                                    <div class="text-white font-medium text-[14px]">Verification</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="bg-apex-green/15 text-apex-green px-2.5 py-1 rounded-md text-[12px] font-semibold">Fully verified</span>
+                                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Benefits Section -->
+                    <div>
+                        <h3 class="text-white font-bold text-base mb-2.5 px-1">Benefits</h3>
+                        <div class="bg-apex-card rounded-3xl p-2 border border-apex-border">
+                            <div onclick="showToast('Extended Swap-Free status active')" class="flex items-center justify-between p-3 rounded-2xl hover:bg-apex-surface/60 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-apex-surface flex items-center justify-center text-gray-300">
+                                        <i class="fa-solid fa-circle-half-stroke"></i>
+                                    </div>
+                                    <div class="text-white font-medium text-[14px]">Swap-free</div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                            </div>
+                            <div class="h-[1px] bg-apex-border mx-4 my-1"></div>
+                            <div onclick="showToast('Higher Margin Requirements protection enabled')" class="flex items-center justify-between p-3 rounded-2xl hover:bg-apex-surface/60 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-apex-surface flex items-center justify-center text-gray-300">
+                                        <i class="fa-solid fa-table-columns"></i>
+                                    </div>
+                                    <div class="text-white font-medium text-[14px]">Flexible HMR</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="bg-apex-green/15 text-apex-green px-2.5 py-1 rounded-md text-[12px] font-semibold">HMR Free</span>
+                                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                                </div>
+                            </div>
+                            <div class="mt-2 p-1.5">
+                                <button onclick="showToast('All Premier trading benefits unlocked')" class="w-full bg-apex-surface hover:bg-apex-hover text-gray-200 py-2.5 rounded-2xl font-medium text-[13px] transition-colors">Show more</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Funding Wallet -->
+                    <div>
+                        <h3 class="text-white font-bold text-base mb-2.5 px-1">Funding wallet</h3>
+                        <div class="bg-apex-card rounded-3xl p-2 border border-apex-border">
+                            <div onclick="openMarginLockModal('Funding Wallet')" class="flex items-center justify-between p-3 rounded-2xl hover:bg-apex-surface/60 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-apex-surface flex items-center justify-center text-gray-300">
+                                        <i class="fa-solid fa-dollar-sign"></i>
+                                    </div>
+                                    <div class="text-gray-300 text-[14px]">Balance</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span id="profile-funding-bal" class="text-white font-semibold text-[14px]">1,320.00 USDT</span>
+                                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Crypto Wallet -->
+                    <div>
+                        <h3 class="text-white font-bold text-base mb-2.5 px-1">Crypto wallet</h3>
+                        <div class="bg-apex-card rounded-3xl p-2 border border-apex-border">
+                            <div onclick="openMarginLockModal('Crypto Wallet')" class="flex items-center justify-between p-3 rounded-2xl hover:bg-apex-surface/60 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-10 h-10 rounded-full bg-apex-surface flex items-center justify-center text-gray-300">
+                                        <i class="fa-solid fa-wallet"></i>
+                                    </div>
+                                    <div class="text-gray-300 text-[14px]">USDT / Crypto Assets</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-white font-semibold text-[14px]">1.22 USD</span>
+                                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+        <nav class="absolute bottom-0 left-0 right-0 bg-apex-bg/95 backdrop-blur-md border-t border-apex-border flex justify-between items-center px-2 pt-2 pb-5 sm:pb-3.5 z-30">
+            <button onclick="switchTab('accounts')" id="nav-accounts" class="nav-btn flex flex-col items-center gap-1 w-1/5 text-white transition-colors">
+                <i class="fa-solid fa-border-all text-[18px]"></i>
+                <span class="text-[10px] font-semibold">Accounts</span>
+            </button>
+            <button onclick="switchTab('trade')" id="nav-trade" class="nav-btn flex flex-col items-center gap-1 w-1/5 text-apex-muted hover:text-gray-300 transition-colors">
+                <i class="fa-solid fa-sliders rotate-90 text-[18px]"></i>
+                <span class="text-[10px] font-medium">Trade</span>
+            </button>
+            <button onclick="switchTab('insights')" id="nav-insights" class="nav-btn flex flex-col items-center gap-1 w-1/5 text-apex-muted hover:text-gray-300 transition-colors">
+                <i class="fa-solid fa-globe text-[18px]"></i>
+                <span class="text-[10px] font-medium">Insights</span>
+            </button>
+            <button onclick="switchTab('performance')" id="nav-performance" class="nav-btn flex flex-col items-center gap-1 w-1/5 text-apex-muted hover:text-gray-300 transition-colors">
+                <i class="fa-solid fa-chart-simple text-[18px]"></i>
+                <span class="text-[10px] font-medium">Performance</span>
+            </button>
+            <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center gap-1 w-1/5 text-apex-muted hover:text-gray-300 transition-colors">
+                <i class="fa-regular fa-circle-user text-[18px]"></i>
+                <span class="text-[10px] font-medium">Profile</span>
+            </button>
+        </nav>
+
+        <!-- ==================== FULL-SCREEN PAYMENT METHODS OVERLAY (DEPOSIT & WITHDRAW ALL METHODS) ==================== -->
+        <div id="full-payment-screen" class="absolute inset-0 bg-apex-bg z-50 hidden flex-col">
+            <!-- Top Bar matching screenshot (X on left, Chat support on right) -->
+            <div class="pt-5 pb-3 px-5 flex justify-between items-center bg-apex-bg sticky top-0 z-20">
+                <button onclick="closeFullPaymentScreen()" class="w-8 h-8 flex items-center justify-start text-gray-200 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <button onclick="showToast('24/7 Live Support Chat connected')" class="w-8 h-8 flex items-center justify-end text-gray-200 hover:text-white text-lg">
+                    <i class="fa-regular fa-comment-dots"></i>
+                </button>
+            </div>
+
+            <!-- Scrollable List -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-10">
+                <h1 id="full-payment-title" class="text-[28px] font-extrabold text-white mb-1">Deposit</h1>
+                <h2 class="text-[17px] font-bold text-gray-200 mb-4">All payment methods</h2>
+
+                <div id="payment-methods-container" class="space-y-3">
+                    <!-- Payment method cards injected dynamically via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== FULL-SCREEN ACCOUNT SETTINGS & FUNDS OVERLAY ==================== -->
+        <div id="account-settings-screen" class="absolute inset-0 bg-apex-bg z-[52] hidden flex-col">
+            <!-- Header matching screenshot -->
+            <div class="pt-5 pb-3 px-5 flex items-center gap-4 bg-apex-bg sticky top-0 z-20">
+                <button onclick="closeAccountSettingsScreen()" class="w-8 h-8 flex items-center justify-start text-gray-200 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h1 id="settings-header-title" class="text-[21px] font-extrabold text-white truncate">Khawaja Muhammad B...</h1>
+            </div>
+
+            <!-- Funds / Settings Sub-Tabs -->
+            <div class="grid grid-cols-2 border-b border-apex-border text-[14px] bg-apex-bg sticky top-[56px] z-20">
+                <button onclick="switchAccountDetailTab('funds')" id="acc-detail-tab-funds" class="py-3 text-center text-apex-muted font-medium border-b-2 border-transparent hover:text-gray-300 transition-colors">
+                    Funds
+                </button>
+                <button onclick="switchAccountDetailTab('settings')" id="acc-detail-tab-settings" class="py-3 text-center text-white font-semibold border-b-2 border-white transition-colors">
+                    Settings
+                </button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 pb-12">
+                
+                <!-- SETTINGS TAB VIEW -->
+                <div id="acc-detail-view-settings" class="space-y-6">
+                    <!-- Card 1: Type, Number, Nickname -->
+                    <div class="bg-apex-card rounded-2xl p-4 border border-apex-border space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[14px] text-gray-200">Type</span>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-apex-surface text-gray-200 text-[12px] font-semibold px-3 py-1 rounded-full">MT5</span>
+                                <span class="bg-apex-surface text-gray-200 text-[12px] font-semibold px-3 py-1 rounded-full">Pro</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <span class="text-[14px] text-gray-200">Number</span>
+                            <span class="text-[14px] text-white font-medium">#253479081</span>
+                        </div>
+
+                        <div onclick="openNicknameModal()" class="flex items-center justify-between cursor-pointer group pt-0.5">
+                            <span class="text-[14px] text-gray-200">Nickname</span>
+                            <div class="flex items-center gap-2.5">
+                                <span id="settings-nickname-val" class="text-[14px] text-white font-medium">Khawaja Muhammad Basit</span>
+                                <i class="fa-solid fa-chevron-right text-apex-muted group-hover:text-white text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: PRO ACCOUNT -->
+                    <div>
+                        <h3 class="text-[11px] font-semibold text-apex-muted uppercase tracking-wider mb-2.5 px-1">PRO ACCOUNT</h3>
+                        <div class="bg-apex-card rounded-2xl p-4 border border-apex-border space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[14px] text-gray-200">No commission</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-[14px] text-gray-200">Minimum spread</span>
+                                <span class="text-[14px] text-white font-medium">0.1</span>
+                            </div>
+
+                            <div onclick="openLeverageModal()" class="flex items-center justify-between cursor-pointer group">
+                                <span class="text-[14px] text-gray-200">Max leverage</span>
+                                <div class="flex items-center gap-2.5">
+                                    <span id="settings-leverage-val" class="text-[14px] text-white font-medium">1:Unlimited</span>
+                                    <i class="fa-solid fa-chevron-right text-apex-muted group-hover:text-white text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: TRADING PLATFORM - META TRADER 5 -->
+                    <div>
+                        <h3 class="text-[11px] font-semibold text-apex-muted uppercase tracking-wider mb-2.5 px-1">TRADING PLATFORM - META TRADER 5</h3>
+                        <div class="bg-apex-card rounded-2xl p-4 border border-apex-border space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[14px] text-gray-200">Login</span>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-[14px] text-white font-medium">253479081</span>
+                                    <button onclick="copySettingField('253479081', 'Login')" class="text-gray-300 hover:text-white active:scale-90 transition-transform">
+                                        <i class="fa-regular fa-clone text-[15px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <span class="text-[14px] text-gray-200">Server</span>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-[14px] text-white font-medium">Exness-MT5Real34</span>
+                                    <button onclick="copySettingField('Exness-MT5Real34', 'Server')" class="text-gray-300 hover:text-white active:scale-90 transition-transform">
+                                        <i class="fa-regular fa-clone text-[15px]"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div onclick="openChangePasswordModal()" class="flex items-center justify-between cursor-pointer group pt-0.5">
+                                <span class="text-[14px] text-gray-200">Change trading password</span>
+                                <i class="fa-solid fa-chevron-right text-apex-muted group-hover:text-white text-xs"></i>
+                            </div>
+
+                            <div onclick="openTradingLogModal()" class="flex items-center justify-between cursor-pointer group pt-0.5">
+                                <span class="text-[14px] text-gray-200">Trading log</span>
+                                <i class="fa-solid fa-chevron-right text-apex-muted group-hover:text-white text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FUNDS TAB VIEW -->
+                <div id="acc-detail-view-funds" class="hidden space-y-4">
+                    <div class="bg-apex-card rounded-2xl p-4 border border-apex-border space-y-3.5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-apex-muted">Balance</span>
+                            <span id="funds-tab-balance" class="text-sm font-bold text-white">1,320.00 USDT</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-apex-muted">Equity</span>
+                            <span id="funds-tab-equity" class="text-sm font-bold text-white">1,320.00 USDT</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-apex-muted">Margin</span>
+                            <span class="text-sm font-medium text-white">0.00 USDT</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-apex-muted">Free margin</span>
+                            <span id="funds-tab-free" class="text-sm font-bold text-apex-green">1,320.00 USDT</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-apex-muted">Margin level</span>
+                            <span class="text-sm font-medium text-white">—</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 pt-2">
+                        <button onclick="closeAccountSettingsScreen(); openFullPaymentScreen('deposit');" class="bg-apex-yellow hover:bg-apex-yellowHover text-black font-bold py-3 rounded-xl text-xs transition-colors">
+                            Deposit
+                        </button>
+                        <button onclick="closeAccountSettingsScreen(); openWithdrawSheet();" class="bg-apex-card hover:bg-apex-surface border border-apex-border text-white font-semibold py-3 rounded-xl text-xs transition-colors">
+                            Withdraw
+                        </button>
+                        <button onclick="closeAccountSettingsScreen(); openTransferSheet();" class="bg-apex-card hover:bg-apex-surface border border-apex-border text-white font-semibold py-3 rounded-xl text-xs transition-colors">
+                            Transfer
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ==================== DEPOSIT DETAILS & QR SCREEN ==================== -->
+        <div id="deposit-detail-screen" class="absolute inset-0 bg-apex-bg z-[55] hidden flex-col">
+            <div class="pt-5 pb-3 px-5 flex items-center justify-between border-b border-apex-border">
+                <button onclick="closeDepositDetailScreen()" class="w-8 h-8 flex items-center justify-start text-gray-200 hover:text-white">
+                    <i class="fa-solid fa-arrow-left text-lg"></i>
+                </button>
+                <h2 id="deposit-detail-header" class="text-base font-bold text-white">Deposit USDT</h2>
+                <div class="w-8"></div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto no-scrollbar px-5 py-5">
+                <!-- Selected Account Box -->
+                <div class="bg-apex-card border border-apex-border rounded-2xl p-3.5 mb-4 flex justify-between items-center">
+                    <div>
+                        <span class="text-[11px] text-apex-muted block">To Account</span>
+                        <span class="text-sm font-bold text-white">MT5 Pro # 253479081</span>
+                    </div>
+                    <span id="deposit-detail-bal" class="text-xs font-bold text-apex-yellow">1,320.00 USDT</span>
+                </div>
+
+                <!-- Amount Input -->
+                <div class="mb-5">
+                    <label class="text-xs text-apex-muted font-medium block mb-2">Deposit Amount (USDT)</label>
+                    <div class="relative">
+                        <input type="number" id="deposit-amount-input" value="100" min="10" max="200000" class="w-full bg-apex-card border border-apex-border rounded-2xl px-4 py-3.5 text-xl font-bold text-white focus:outline-none focus:border-apex-yellow">
+                        <span class="absolute right-4 top-4 text-sm font-bold text-apex-muted">USDT</span>
+                    </div>
+                    <div class="flex gap-2 mt-2.5">
+                        <button type="button" onclick="setDepositPreset(50)" class="flex-1 bg-apex-surface hover:bg-apex-hover text-xs font-semibold py-1.5 rounded-lg text-gray-300">+50</button>
+                        <button type="button" onclick="setDepositPreset(100)" class="flex-1 bg-apex-surface hover:bg-apex-hover text-xs font-semibold py-1.5 rounded-lg text-gray-300">+100</button>
+                        <button type="button" onclick="setDepositPreset(500)" class="flex-1 bg-apex-surface hover:bg-apex-hover text-xs font-semibold py-1.5 rounded-lg text-gray-300">+500</button>
+                        <button type="button" onclick="setDepositPreset(1000)" class="flex-1 bg-apex-surface hover:bg-apex-hover text-xs font-semibold py-1.5 rounded-lg text-gray-300">+1,000</button>
+                    </div>
+                </div>
+
+                <!-- QR Code & Wallet Address Box -->
+                <div class="bg-apex-card border border-apex-border rounded-3xl p-5 flex flex-col items-center text-center mb-5">
+                    <span id="deposit-network-badge" class="bg-apex-green/15 text-apex-green text-[11px] font-bold px-3 py-1 rounded-full mb-4">Network: TRC20 • Fee 0%</span>
+                    
+                    <div class="bg-white p-3 rounded-2xl mb-4 shadow-md">
+                        <!-- Custom Clean SVG QR Code -->
+                        <svg width="144" height="144" viewBox="0 0 100 100" class="block">
+                            <rect width="100" height="100" fill="#ffffff"/>
+                            <path d="M10,10 h25 v25 h-25 z M15,15 v15 h15 v-15 z M20,20 h5 v5 h-5 z" fill="#0B0E11"/>
+                            <path d="M65,10 h25 v25 h-25 z M70,15 v15 h15 v-15 z M75,20 h5 v5 h-5 z" fill="#0B0E11"/>
+                            <path d="M10,65 h25 v25 h-25 z M15,70 v15 h15 v-15 z M20,75 h5 v5 h-5 z" fill="#0B0E11"/>
+                            <path d="M42,12 h6 v6 h-6 z M52,18 h6 v12 h-6 z M42,30 h6 v10 h-6 z M12,44 h12 v6 h-12 z M30,44 h16 v6 h-16 z M54,44 h12 v6 h-12 z M74,44 h14 v6 h-14 z M44,56 h12 v12 h-12 z M62,62 h10 v10 h-10 z M78,66 h10 v22 h-10 z M44,76 h14 v12 h-14 z M62,80 h10 v8 h-10 z" fill="#0B0E11"/>
+                        </svg>
+                    </div>
+
+                    <p class="text-[11px] text-apex-muted mb-1.5">Wallet Deposit Address</p>
+                    <div class="w-full bg-apex-surface border border-apex-border rounded-xl p-3 flex items-center justify-between gap-2">
+                        <span id="deposit-wallet-addr" class="text-xs font-mono text-gray-200 truncate">TX9kP4mR8vL2nQ7wB5zJ3cF6hY1dG9sA4e</span>
+                        <button onclick="copyWalletAddress()" class="text-apex-yellow hover:text-apex-yellowHover text-xs font-bold px-2 py-1 rounded bg-apex-yellow/10 flex-shrink-0">
+                            <i class="fa-regular fa-copy mr-1"></i>Copy
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Simulate Confirm Deposit Button -->
+                <button onclick="confirmSimulatedDeposit()" class="w-full bg-apex-yellow hover:bg-apex-yellowHover text-black font-bold py-3.5 rounded-2xl shadow-lg active:scale-[0.98] transition-all">
+                    I Have Sent Funds (Confirm Deposit)
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== BOTTOM SHEETS & MODALS ==================== -->
+
+        <!-- Shared Dim Backdrop -->
+        <div id="sheet-backdrop" onclick="closeAllSheets()" class="absolute inset-0 bg-black/75 z-[60] hidden opacity-0 transition-opacity duration-250 backdrop-blur-[2px]"></div>
+
+        <!-- 1. WITHDRAW BOTTOM SHEET (Matches Screenshot 1000172842.jpg) -->
+        <div id="withdraw-sheet" class="absolute bottom-0 left-0 right-0 bg-apex-card rounded-t-[28px] z-[70] transform translate-y-full transition-transform duration-300 border-t border-apex-border pb-8">
+            <div class="w-full flex justify-center py-3">
+                <div class="w-10 h-1 bg-gray-600 rounded-full"></div>
+            </div>
+            <h3 class="text-center text-[19px] font-bold text-white mb-4">Withdraw</h3>
+            
+            <div class="px-4 space-y-1.5">
+                <!-- Option 1: Funding wallet -->
+                <button onclick="handleWithdrawChoice('Funding wallet')" class="w-full hover:bg-apex-surface rounded-2xl p-3.5 flex items-center justify-between transition-colors text-left group">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-full bg-apex-surface group-hover:bg-apex-hover flex items-center justify-center text-gray-200 border border-white/5">
+                            <i class="fa-solid fa-dollar-sign text-base"></i>
+                        </div>
+                        <span class="text-[15px] font-medium text-white">Funding wallet</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="withdraw-sheet-funding-bal" class="text-[14px] text-apex-muted font-medium">0 USD</span>
+                        <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                    </div>
+                </button>
+
+                <!-- Option 2: Crypto wallet -->
+                <button onclick="handleWithdrawChoice('Crypto wallet')" class="w-full hover:bg-apex-surface rounded-2xl p-3.5 flex items-center justify-between transition-colors text-left group">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-full bg-apex-surface group-hover:bg-apex-hover flex items-center justify-center text-gray-200 border border-white/5">
+                            <i class="fa-solid fa-wallet text-base"></i>
+                        </div>
+                        <span class="text-[15px] font-medium text-white">Crypto wallet</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[14px] text-apex-muted font-medium">0 USD</span>
+                        <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                    </div>
+                </button>
+
+                <!-- Option 3: All methods -->
+                <button onclick="handleWithdrawChoice('all')" class="w-full hover:bg-apex-surface rounded-2xl p-3.5 flex items-center justify-between transition-colors text-left group">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-full bg-apex-surface group-hover:bg-apex-hover flex items-center justify-center text-gray-200 border border-white/5">
+                            <i class="fa-solid fa-bars text-base"></i>
+                        </div>
+                        <span class="text-[15px] font-medium text-white">All methods</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. TRANSFER BOTTOM SHEET -->
+        <div id="transfer-sheet" class="absolute bottom-0 left-0 right-0 bg-apex-card rounded-t-[28px] z-[70] transform translate-y-full transition-transform duration-300 border-t border-apex-border pb-8">
+            <div class="w-full flex justify-center py-3">
+                <div class="w-10 h-1 bg-gray-600 rounded-full"></div>
+            </div>
+            <h3 class="text-center text-[19px] font-bold text-white mb-4">Transfer</h3>
+            
+            <div class="px-4 space-y-1.5">
+                <!-- Funding wallet -->
+                <button onclick="handleTransferChoice('funding')" class="w-full hover:bg-apex-surface rounded-2xl p-3.5 flex items-center justify-between transition-colors text-left">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-full bg-apex-surface flex items-center justify-center text-gray-200">
+                            <i class="fa-solid fa-dollar-sign text-base"></i>
+                        </div>
+                        <span class="text-[15px] font-medium text-white">Funding wallet</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[14px] text-apex-muted font-medium">0 USD</span>
+                        <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                    </div>
+                </button>
+
+                <!-- Crypto wallet -->
+                <button onclick="handleTransferChoice('crypto')" class="w-full hover:bg-apex-surface rounded-2xl p-3.5 flex items-center justify-between transition-colors text-left">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-full bg-apex-surface flex items-center justify-center text-gray-200">
+                            <i class="fa-solid fa-wallet text-base"></i>
+                        </div>
+                        <span class="text-[15px] font-medium text-white">Crypto wallet</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[14px] text-apex-muted font-medium">1.22 USD</span>
+                        <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                    </div>
+                </button>
+
+                <!-- Between my accounts -->
+                <button onclick="handleTransferChoice('between')" class="w-full hover:bg-apex-surface rounded-2xl p-3.5 flex items-center justify-between transition-colors text-left">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-full bg-apex-surface flex items-center justify-center text-gray-200">
+                            <i class="fa-solid fa-right-left text-base"></i>
+                        </div>
+                        <span class="text-[15px] font-medium text-white">Between my accounts</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. CRYPTO WALLET NETWORK SHEET (From Transfer -> Crypto Wallet) -->
+        <div id="crypto-wallet-sheet" class="absolute bottom-0 left-0 right-0 bg-apex-card rounded-t-[28px] z-[75] transform translate-y-full transition-transform duration-300 border-t border-apex-border pb-8">
+            <div class="w-full flex justify-center py-3">
+                <div class="w-10 h-1 bg-gray-600 rounded-full"></div>
+            </div>
+            <div class="flex items-center px-4 mb-4 relative">
+                <button onclick="backToTransferSheet()" class="text-apex-muted hover:text-white p-1">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <h3 class="text-[18px] font-bold text-white flex-1 text-center pr-6">Crypto Wallet (1.22 USD)</h3>
+            </div>
+            <div class="px-4 space-y-2.5">
+                <div onclick="openInternalTransferModal('Tether (USDT TRC20)', '1.22 USD')" class="bg-apex-surface hover:bg-apex-hover rounded-2xl p-3.5 flex items-center justify-between cursor-pointer border border-apex-border">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-[#26A17B] text-white flex items-center justify-center font-bold text-base relative">
+                            ₮
+                            <span class="w-4 h-4 rounded-full bg-[#FF060A] text-white text-[8px] flex items-center justify-center absolute -bottom-0.5 -right-0.5 border border-apex-surface">▼</span>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white">Tether (USDT TRC20)</div>
+                            <div class="text-xs text-apex-muted">Available: 1.22 USD</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                </div>
+
+                <div onclick="openInternalTransferModal('Tether (USDT BEP20)', '0.00 USD')" class="bg-apex-surface hover:bg-apex-hover rounded-2xl p-3.5 flex items-center justify-between cursor-pointer border border-apex-border">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-[#26A17B] text-white flex items-center justify-center font-bold text-base relative">
+                            ₮
+                            <span class="w-4 h-4 rounded-full bg-[#F3BA2F] text-black text-[8px] font-extrabold flex items-center justify-center absolute -bottom-0.5 -right-0.5 border border-apex-surface">❖</span>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white">Tether (USDT BEP20)</div>
+                            <div class="text-xs text-apex-muted">Available: 0.00 USD</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                </div>
+
+                <div onclick="openInternalTransferModal('Tether (USDT ERC20)', '0.00 USD')" class="bg-apex-surface hover:bg-apex-hover rounded-2xl p-3.5 flex items-center justify-between cursor-pointer border border-apex-border">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-[#26A17B] text-white flex items-center justify-center font-bold text-base relative">
+                            ₮
+                            <span class="w-4 h-4 rounded-full bg-[#627EEA] text-white text-[8px] flex items-center justify-center absolute -bottom-0.5 -right-0.5 border border-apex-surface">♦</span>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white">Tether (USDT ERC20)</div>
+                            <div class="text-xs text-apex-muted">Available: 0.00 USD</div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-apex-muted text-xs"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. MARGIN LOCK WARNING MODAL (January 1, 2027) -->
+        <div id="margin-lock-modal" class="absolute inset-0 bg-black/80 z-[100] hidden items-center justify-center px-6 backdrop-blur-sm">
+            <div class="bg-apex-card border border-apex-border rounded-[28px] p-6 w-full max-w-[340px] text-center shadow-2xl animate-[slideFadeIn_0.2s_ease-out]">
+                <div class="w-16 h-16 rounded-full bg-apex-red/15 text-apex-red flex items-center justify-center mx-auto mb-4 border border-apex-red/30">
+                    <i class="fa-solid fa-lock text-2xl"></i>
+                </div>
+                <div class="inline-block bg-apex-red/15 text-apex-red text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-2 uppercase tracking-wide">
+                    Margin Lock Active
+                </div>
+                <h3 class="text-lg font-extrabold text-white mb-2">Withdrawal Disabled</h3>
+                <p id="margin-lock-body" class="text-[13px] text-gray-300 leading-relaxed mb-6">
+                    Withdrawal is disabled due to an active Margin Lock on your account. Your funds will unlock and be available for withdrawal starting <strong class="text-white">1 January 2027</strong>.
+                </p>
+                <button onclick="closeMarginLockModal()" class="w-full bg-apex-yellow hover:bg-apex-yellowHover text-black font-bold py-3.5 rounded-2xl transition-colors active:scale-[0.98]">
+                    Understood
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. ORDER PLACEMENT MODAL (From Trade Tab / Watch Cards) -->
+        <div id="order-modal" class="absolute inset-0 bg-black/80 z-[95] hidden items-end sm:items-center justify-center backdrop-blur-sm">
+            <div class="bg-apex-card border-t sm:border border-apex-border rounded-t-[28px] sm:rounded-[28px] p-5 w-full max-w-[430px] shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h3 id="order-modal-symbol" class="text-lg font-extrabold text-white">XAU/USD</h3>
+                        <p id="order-modal-desc" class="text-xs text-apex-muted">Gold vs US Dollar • Spread 1.2</p>
+                    </div>
+                    <button onclick="closeOrderModal()" class="w-8 h-8 rounded-full bg-apex-surface text-apex-muted hover:text-white flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Live Bid / Ask Boxes -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-apex-surface border border-apex-red/30 rounded-2xl p-3 text-center">
+                        <span class="text-[11px] text-apex-red font-bold block">SELL (BID)</span>
+                        <span id="order-bid-price" class="text-lg font-extrabold text-white">3625.70</span>
+                    </div>
+                    <div class="bg-apex-surface border border-apex-green/30 rounded-2xl p-3 text-center">
+                        <span class="text-[11px] text-apex-green font-bold block">BUY (ASK)</span>
+                        <span id="order-ask-price" class="text-lg font-extrabold text-white">3626.00</span>
+                    </div>
+                </div>
+
+                <!-- Volume / Lot Selector -->
+                <div class="mb-5">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="text-apex-muted">Volume (Lots)</span>
+                        <span class="text-gray-300 font-medium">Margin Req: <span id="order-req-margin" class="text-white">$13.42</span></span>
+                    </div>
+                    <div class="flex items-center bg-apex-surface border border-apex-border rounded-xl p-1">
+                        <button onclick="adjustLot(-0.01)" class="w-10 h-9 rounded-lg hover:bg-apex-hover text-white font-bold">-</button>
+                        <input type="number" id="order-lot-input" value="0.10" step="0.01" min="0.01" class="flex-1 bg-transparent text-center text-white font-bold text-sm focus:outline-none">
+                        <button onclick="adjustLot(0.01)" class="w-10 h-9 rounded-lg hover:bg-apex-hover text-white font-bold">+</button>
+                    </div>
+                </div>
+
+                <!-- Buy / Sell Execution Buttons -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="executeMockTrade('SELL')" class="bg-apex-red hover:bg-red-600 text-white font-bold py-3.5 rounded-2xl transition-colors active:scale-[0.98]">
+                        Sell Market
+                    </button>
+                    <button onclick="executeMockTrade('BUY')" class="bg-apex-green hover:bg-emerald-500 text-black font-bold py-3.5 rounded-2xl transition-colors active:scale-[0.98]">
+                        Buy Market
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. INTERNAL ACCOUNT TRANSFER MODAL -->
+        <div id="internal-transfer-modal" class="absolute inset-0 bg-black/80 z-[95] hidden items-center justify-center px-5 backdrop-blur-sm">
+            <div class="bg-apex-card border border-apex-border rounded-[28px] p-5 w-full max-w-[360px] shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="int-transfer-title" class="text-base font-bold text-white">Internal Transfer</h3>
+                    <button onclick="closeInternalTransferModal()" class="w-7 h-7 rounded-full bg-apex-surface text-apex-muted hover:text-white flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <div class="space-y-3 mb-4">
+                    <div class="bg-apex-surface p-3 rounded-xl border border-apex-border">
+                        <span class="text-[11px] text-apex-muted block">From</span>
+                        <span id="int-transfer-from" class="text-xs font-bold text-white">Crypto Wallet (1.22 USD)</span>
+                    </div>
+                    <div class="bg-apex-surface p-3 rounded-xl border border-apex-border">
+                        <span class="text-[11px] text-apex-muted block">To</span>
+                        <span class="text-xs font-bold text-white">MT5 Pro # 253479081</span>
+                    </div>
+                    <div>
+                        <label class="text-[11px] text-apex-muted block mb-1">Amount (USD)</label>
+                        <input type="number" id="int-transfer-amount" value="1.22" step="0.01" class="w-full bg-apex-surface border border-apex-border rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-apex-yellow">
+                    </div>
+                </div>
+                <button onclick="submitInternalTransfer()" class="w-full bg-apex-yellow hover:bg-apex-yellowHover text-black font-bold py-3 rounded-xl text-sm transition-colors">
+                    Transfer Now
+                </button>
+            </div>
+        </div>
+
+        <!-- 7. LEVERAGE SELECTOR MODAL -->
+        <div id="leverage-modal" class="absolute inset-0 bg-black/80 z-[105] hidden items-end sm:items-center justify-center backdrop-blur-sm">
+            <div class="bg-apex-card border-t sm:border border-apex-border rounded-t-[28px] sm:rounded-[28px] p-5 w-full max-w-[430px] shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-base font-bold text-white">Max Leverage</h3>
+                    <button onclick="closeSubSettingModal('leverage-modal')" class="w-7 h-7 rounded-full bg-apex-surface text-apex-muted hover:text-white flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <div class="space-y-2 mb-2">
+                    <button onclick="selectLeverage('1:Unlimited')" class="w-full bg-apex-surface hover:bg-apex-hover p-3.5 rounded-xl flex justify-between items-center text-sm font-semibold text-white">
+                        <span>1:Unlimited</span>
+                        <span class="text-[11px] text-apex-green bg-apex-green/15 px-2 py-0.5 rounded">Active</span>
+                    </button>
+                    <button onclick="selectLeverage('1:2000')" class="w-full bg-apex-surface hover:bg-apex-hover p-3.5 rounded-xl flex justify-between items-center text-sm font-medium text-gray-200">
+                        <span>1:2000</span>
+                    </button>
+                    <button onclick="selectLeverage('1:1000')" class="w-full bg-apex-surface hover:bg-apex-hover p-3.5 rounded-xl flex justify-between items-center text-sm font-medium text-gray-200">
+                        <span>1:1000</span>
+                    </button>
+                    <button onclick="selectLeverage('1:500')" class="w-full bg-apex-surface hover:bg-apex-hover p-3.5 rounded-xl flex justify-between items-center text-sm font-medium text-gray-200">
+                        <span>1:500</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. CHANGE TRADING PASSWORD MODAL -->
+        <div id="password-modal" class="absolute inset-0 bg-black/80 z-[105] hidden items-center justify-center px-5 backdrop-blur-sm">
+            <div class="bg-apex-card border border-apex-border rounded-[28px] p-5 w-full max-w-[360px] shadow-2xl">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-base font-bold text-white">Change Trading Password</h3>
+                    <button onclick="closeSubSettingModal('password-modal')" class="w-7 h-7 rounded-full bg-apex-surface text-apex-muted hover:text-white flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-apex-muted mb-3">MT5 Login: <span class="text-white font-semibold">253479081</span></p>
+                <input type="password" id="new-mt5-password" placeholder="Enter new trading password (8-15 chars)" class="w-full bg-apex-surface border border-apex-border rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-apex-yellow mb-4">
+                <button onclick="saveNewTradingPassword()" class="w-full bg-apex-yellow hover:bg-apex-yellowHover text-black font-bold py-3 rounded-xl text-sm transition-colors">
+                    Save Password
+                </button>
+            </div>
+        </div>
+
+        <!-- 9. TRADING LOG MODAL -->
+        <div id="trading-log-modal" class="absolute inset-0 bg-black/80 z-[105] hidden items-center justify-center px-5 backdrop-blur-sm">
+            <div class="bg-apex-card border border-apex-border rounded-[28px] p-5 w-full max-w-[360px] shadow-2xl">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-base font-bold text-white">MT5 Trading Log</h3>
+                    <button onclick="closeSubSettingModal('trading-log-modal')" class="w-7 h-7 rounded-full bg-apex-surface text-apex-muted hover:text-white flex items-center justify-center">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <div class="bg-apex-surface border border-apex-border rounded-xl p-3 font-mono text-[11px] text-gray-300 space-y-2 max-h-56 overflow-y-auto no-scrollbar">
+                    <div><span class="text-apex-green">[OK]</span> Connected to Exness-MT5Real34 (18ms)</div>
+                    <div><span class="text-apex-yellow">[AUTH]</span> Login #253479081 authorized (Pro)</div>
+                    <div><span class="text-gray-400">[INFO]</span> Equity synced: 1,320.00 USDT</div>
+                    <div><span class="text-apex-red">[LOCK]</span> Margin lock status verified (01 Jan 2027)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification Pill -->
+        <div id="toast-pill" class="absolute top-6 left-1/2 -translate-x-1/2 bg-apex-surface border border-apex-border text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl z-[120] hidden items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-circle-info text-apex-yellow"></i>
+            <span id="toast-message">Notification</span>
+        </div>
+
+    </div>
+
+    <script>
+        // ================= APPLICATION STATE =================
+        let accountBalance = 1320.00;
+        let cryptoWalletBalance = 1.22;
+        let currentPaymentFlow = 'deposit'; // 'deposit' or 'withdraw'
+        let selectedDepositMethod = null;
+        let selectedTradeInstrument = null;
+        let openOrders = [];
+        let isEmailUnmasked = false;
+
+        // Complete Payment Methods Data matching all user screenshots
+        const paymentMethodsData = [
+            {
+                id: 'usdt_bep20',
+                name: 'Tether (USDT BEP20)',
+                badge: 'Recommended',
+                badgeType: 'green',
+                time: 'Instant - 15 minutes',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-[#26A17B] text-white flex items-center justify-center font-bold text-lg relative flex-shrink-0">₮<span class="w-4 h-4 rounded-full bg-[#F3BA2F] text-black text-[9px] font-extrabold flex items-center justify-center absolute -bottom-0.5 -right-0.5 border-2 border-apex-card">❖</span></div>`
+            },
+            {
+                id: 'bnb',
+                name: 'BNB (BNB)',
+                time: 'Instant - 15 minutes',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-xl bg-apex-surface text-[#F3BA2F] flex items-center justify-center text-xl flex-shrink-0"><i class="fa-solid fa-cubes"></i></div>`
+            },
+            {
+                id: 'binancepay',
+                name: 'BinancePay',
+                time: 'Instant - 30 minutes',
+                fee: '0%',
+                limits: '100 - 100,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-xl bg-apex-surface text-[#F3BA2F] flex items-center justify-center text-xl flex-shrink-0"><i class="fa-solid fa-diamond"></i></div>`
+            },
+            {
+                id: 'btc',
+                name: 'Bitcoin (BTC)',
+                time: 'Instant - 1 hour',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-[#F7931A] text-white flex items-center justify-center text-xl flex-shrink-0"><i class="fa-brands fa-bitcoin"></i></div>`
+            },
+            {
+                id: 'trx',
+                name: 'TRON (TRX)',
+                time: 'Instant - 15 minutes',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-xl bg-apex-surface text-[#FF060A] flex items-center justify-center text-xl font-bold flex-shrink-0"><i class="fa-solid fa-play -rotate-90"></i></div>`
+            },
+            {
+                id: 'usdt_erc20',
+                name: 'Tether (USDT ERC20)',
+                time: 'Instant - 15 minutes',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-[#26A17B] text-white flex items-center justify-center font-bold text-lg relative flex-shrink-0">₮<span class="w-4 h-4 rounded-full bg-[#627EEA] text-white text-[9px] flex items-center justify-center absolute -bottom-0.5 -right-0.5 border-2 border-apex-card">♦</span></div>`
+            },
+            {
+                id: 'usdt_trc20',
+                name: 'Tether (USDT TRC20)',
+                time: 'Instant - 15 minutes',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-[#26A17B] text-white flex items-center justify-center font-bold text-lg relative flex-shrink-0">₮<span class="w-4 h-4 rounded-full bg-[#FF060A] text-white text-[8px] flex items-center justify-center absolute -bottom-0.5 -right-0.5 border-2 border-apex-card">▼</span></div>`
+            },
+            {
+                id: 'usdc_bep20',
+                name: 'USD Coin (USDC BEP20)',
+                time: 'Instant - 15 minutes',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-[#2775CA] text-white flex items-center justify-center font-bold text-base relative flex-shrink-0">$<span class="w-4 h-4 rounded-full bg-[#F3BA2F] text-black text-[9px] font-extrabold flex items-center justify-center absolute -bottom-0.5 -right-0.5 border-2 border-apex-card">❖</span></div>`
+            },
+            {
+                id: 'eth',
+                name: 'Ethereum (ETH)',
+                time: 'Instant - 15 minutes',
+                fee: '0%',
+                limits: '10 - 200,000 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-xl bg-apex-surface text-[#8C9EFF] flex items-center justify-center text-xl flex-shrink-0"><i class="fa-brands fa-ethereum"></i></div>`
+            },
+            {
+                id: 'local_bank',
+                name: 'Local Bank Transfer',
+                time: 'Instant - 1 hour',
+                fee: '0%',
+                limits: '150 - 3,500 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-apex-surface text-apex-yellow flex items-center justify-center text-base flex-shrink-0"><i class="fa-solid fa-landmark"></i></div>`
+            },
+            {
+                id: 'neteller',
+                name: 'Neteller',
+                badge: 'Restricted',
+                badgeType: 'amber',
+                time: 'Instant - 30 minutes',
+                fee: '0%',
+                limits: '100 - 50,000 USD',
+                status: 'restricted',
+                iconHtml: `<div class="w-10 h-10 rounded-lg bg-[#8DC640] text-black font-black italic text-xl flex items-center justify-center flex-shrink-0">N</div>`
+            },
+            {
+                id: 'pk_bank',
+                name: 'Pakistan Local Bank Transfer',
+                time: 'Instant - 1 hour',
+                fee: '0%',
+                limits: '150 - 3,500 USD',
+                status: 'active',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-apex-surface text-apex-yellow flex items-center justify-center text-base flex-shrink-0"><i class="fa-solid fa-landmark"></i></div>`
+            },
+            {
+                id: 'easypaisa',
+                name: 'Easypaisa',
+                badge: 'Maintenance',
+                badgeType: 'gray',
+                time: 'Instant - 1 hour',
+                fee: '0%',
+                limits: '100 - 850 USD',
+                status: 'maintenance',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-apex-surface text-gray-400 font-extrabold text-xl flex items-center justify-center flex-shrink-0">e</div>`
+            },
+            {
+                id: 'jazzcash',
+                name: 'JAZZCASH',
+                badge: 'Maintenance',
+                badgeType: 'gray',
+                time: '1 hour - 1 day',
+                fee: '0%',
+                limits: '100 - 1,000 USD',
+                status: 'maintenance',
+                iconHtml: `<div class="w-10 h-10 rounded-full bg-apex-surface text-gray-400 font-extrabold text-sm flex items-center justify-center flex-shrink-0">JC</div>`
+            }
+        ];
+
+        // Trading Instruments Data
+        const instrumentsData = [
+            { symbol: 'XAU/USD', name: 'Gold vs US Dollar', price: 3626.00, change: 0.42, up: true, cat: 'popular', iconBg: 'bg-apex-yellow/20 text-apex-yellow', icon: 'fa-solid fa-coins', spark: 'M0,15 L12,12 L24,14 L36,7 L48,9 L60,3' },
+            { symbol: 'EUR/USD', name: 'Euro vs US Dollar', price: 1.0842, change: -0.14, up: false, cat: 'popular', iconBg: 'bg-apex-blue/20 text-apex-blue', icon: 'fa-solid fa-euro-sign', spark: 'M0,4 L12,6 L24,11 L36,9 L48,15 L60,17' },
+            { symbol: 'BTC/USD', name: 'Bitcoin vs US Dollar', price: 75727.16, change: -0.03, up: false, cat: 'movers', iconBg: 'bg-[#F7931A]/20 text-[#F7931A]', icon: 'fa-brands fa-bitcoin', spark: 'M0,14 L12,16 L24,9 L36,12 L48,6 L60,8' },
+            { symbol: 'ETH/USD', name: 'Ethereum vs US Dollar', price: 2230.17, change: -0.27, up: false, cat: 'movers', iconBg: 'bg-[#627EEA]/20 text-[#627EEA]', icon: 'fa-brands fa-ethereum', spark: 'M0,5 L12,8 L24,7 L36,13 L48,14 L60,18' },
+            { symbol: 'USOIL', name: 'US Crude Oil', price: 69.84, change: 1.18, up: true, cat: 'movers', iconBg: 'bg-emerald-500/20 text-emerald-400', icon: 'fa-solid fa-oil-well', spark: 'M0,17 L12,13 L24,14 L36,8 L48,5 L60,2' }
+        ];
+
+        let activeTradeFilter = 'all';
+
+        // ================= INITIALIZATION =================
+        document.addEventListener('DOMContentLoaded', () => {
+            updateAllBalanceDisplays();
+            renderTradeInstruments();
+            startLivePriceSimulation();
+        });
+
+        function updateAllBalanceDisplays() {
+            const formatted = accountBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('main-balance-display').textContent = `${formatted} USDT`;
+            document.getElementById('main-equity-display').textContent = `${formatted} USDT`;
+            document.getElementById('trade-top-balance').textContent = `${formatted} USDT`;
+            document.getElementById('profile-funding-bal').textContent = `${formatted} USDT`;
+            document.getElementById('deposit-detail-bal').textContent = `${formatted} USDT`;
+            const fTabBal = document.getElementById('funds-tab-balance');
+            if (fTabBal) {
+                fTabBal.textContent = `${formatted} USDT`;
+                document.getElementById('funds-tab-equity').textContent = `${formatted} USDT`;
+                document.getElementById('funds-tab-free').textContent = `${formatted} USDT`;
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-page').forEach(page => page.classList.remove('active'));
+            const targetPage = document.getElementById(`view-${tabId}`);
+            if (targetPage) targetPage.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-white');
+                btn.classList.add('text-apex-muted');
+                const span = btn.querySelector('span');
+                if (span) {
+                    span.classList.remove('font-semibold');
+                    span.classList.add('font-medium');
+                }
+            });
+
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-apex-muted');
+                activeBtn.classList.add('text-white');
+                const span = activeBtn.querySelector('span');
+                if (span) {
+                    span.classList.remove('font-medium');
+                    span.classList.add('font-semibold');
+                }
+            }
+            const viewport = document.getElementById('main-viewport');
+            if (viewport) viewport.scrollTop = 0;
+        }
+
+        function dismissBanner() {
+            const banner = document.getElementById('promo-banner');
+            if (banner) banner.style.display = 'none';
+        }
+
+        // ================= WITHDRAW FLOW =================
+        function openWithdrawSheet() {
+            closeAllSheets();
+            const backdrop = document.getElementById('sheet-backdrop');
+            const sheet = document.getElementById('withdraw-sheet');
+            backdrop.classList.remove('hidden');
+            setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+            sheet.classList.remove('translate-y-full');
+        }
+
+        function handleWithdrawChoice(choice) {
+            closeAllSheets();
+            if (choice === 'all') {
+                setTimeout(() => openFullPaymentScreen('withdraw'), 180);
+            } else {
+                setTimeout(() => openMarginLockModal(choice), 180);
+            }
+        }
+
+        function openMarginLockModal(sourceLabel) {
+            const modal = document.getElementById('margin-lock-modal');
+            const body = document.getElementById('margin-lock-body');
+            body.innerHTML = `Your funds from <strong>${sourceLabel}</strong> cannot be withdrawn right now due to an active Margin Lock on your account. Withdrawals will automatically unlock and become available on <strong class="text-white">1 January 2027</strong>.`;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMarginLockModal() {
+            const modal = document.getElementById('margin-lock-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ================= FULL PAYMENT METHODS SCREEN (DEPOSIT & WITHDRAW) =================
+        function openFullPaymentScreen(mode) {
+            currentPaymentFlow = mode; // 'deposit' or 'withdraw'
+            const screen = document.getElementById('full-payment-screen');
+            const titleEl = document.getElementById('full-payment-title');
+            titleEl.textContent = mode === 'deposit' ? 'Deposit' : 'Withdraw';
+
+            const container = document.getElementById('payment-methods-container');
+            container.innerHTML = '';
+
+            paymentMethodsData.forEach(method => {
+                let badgeHtml = '';
+                if (method.badge) {
+                    if (method.badgeType === 'green') {
+                        badgeHtml = `<span class="inline-block bg-apex-green/15 text-apex-green text-[11px] font-semibold px-2.5 py-0.5 rounded-md mt-1.5">${method.badge}</span>`;
+                    } else if (method.badgeType === 'amber') {
+                        badgeHtml = `<span class="inline-flex items-center gap-1 bg-apex-yellow/15 text-apex-yellow text-[11px] font-semibold px-2.5 py-0.5 rounded-md mt-1.5"><i class="fa-solid fa-lock text-[9px]"></i> ${method.badge}</span>`;
+                    } else {
+                        badgeHtml = `<span class="inline-flex items-center gap-1 bg-apex-surface text-gray-300 text-[11px] font-semibold px-2.5 py-0.5 rounded-md mt-1.5"><i class="fa-solid fa-wrench text-[9px]"></i> ${method.badge}</span>`;
+                    }
+                }
+
+                const isDisabled = method.status !== 'active';
+                const card = document.createElement('div');
+                card.className = `bg-apex-card border border-apex-border rounded-2xl p-4 flex items-start gap-3.5 transition-colors cursor-pointer ${isDisabled ? 'opacity-75' : 'hover:border-gray-600 active:scale-[0.99]'}`;
+                card.onclick = () => handlePaymentMethodClick(method);
+
+                card.innerHTML = `
+                    <div class="mt-0.5">${method.iconHtml}</div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-[15px] font-bold text-white leading-tight">${method.name}</h3>
+                        ${badgeHtml}
+                        <div class="mt-2.5 space-y-1 text-[12px]">
+                            <div class="text-apex-muted">Processing time <span class="text-gray-200 font-medium block sm:inline">${method.time}</span></div>
+                            <div class="text-apex-muted">Fee <span class="text-gray-200 font-medium">${method.fee}</span></div>
+                            <div class="text-apex-muted">Limits <span class="text-gray-200 font-medium">${method.limits}</span></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Append Transfer: Between your accounts section at the bottom (Matching screenshot 1000172841.jpg)
+            const transferFooter = document.createElement('div');
+            transferFooter.className = 'pt-4';
+            transferFooter.innerHTML = `
+                <h2 class="text-[20px] font-bold text-white mb-3">Transfer</h2>
+                <div onclick="closeFullPaymentScreen(); openInternalTransferModal('MT5 Pro # 253479081', '${accountBalance.toFixed(2)} USDT');" class="bg-apex-card border border-apex-border hover:border-gray-600 rounded-2xl p-4 flex items-start gap-3.5 cursor-pointer transition-colors">
+                    <div class="w-10 h-10 rounded-full bg-black text-apex-yellow flex items-center justify-center text-base flex-shrink-0 border border-apex-yellow/20">
+                        <i class="fa-solid fa-right-left"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="text-[15px] font-bold text-white leading-tight">Between your accounts</h3>
+                        <div class="mt-2 space-y-1 text-[12px]">
+                            <div class="text-apex-muted">Processing time <span class="text-gray-200 font-medium">Instant - 1 day</span></div>
+                            <div class="text-apex-muted">Fee <span class="text-gray-200 font-medium">0%</span></div>
+                            <div class="text-apex-muted">Limits <span class="text-gray-200 font-medium">1 - 1,000,000 USD</span></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(transferFooter);
+
+            screen.classList.remove('hidden');
+            screen.classList.add('flex');
+        }
+
+        function closeFullPaymentScreen() {
+            const screen = document.getElementById('full-payment-screen');
+            screen.classList.add('hidden');
+            screen.classList.remove('flex');
+        }
+
+        function handlePaymentMethodClick(method) {
+            if (method.status === 'maintenance') {
+                showToast(`${method.name} is currently under scheduled maintenance.`);
+                return;
+            }
+            if (method.status === 'restricted') {
+                showToast(`${method.name} is restricted in your region.`);
+                return;
+            }
+
+            // If flow is WITHDRAW -> Trigger Margin Lock 1 Jan 2027 Modal!
+            if (currentPaymentFlow === 'withdraw') {
+                openMarginLockModal(method.name);
+                return;
+            }
+
+            // If flow is DEPOSIT -> Open functional Deposit QR & Amount screen!
+            selectedDepositMethod = method;
+            document.getElementById('deposit-detail-header').textContent = `Deposit ${method.name}`;
+            document.getElementById('deposit-network-badge').textContent = `${method.name} • Fee ${method.fee}`;
+            
+            const detailScreen = document.getElementById('deposit-detail-screen');
+            detailScreen.classList.remove('hidden');
+            detailScreen.classList.add('flex');
+        }
+
+        function closeDepositDetailScreen() {
+            const detailScreen = document.getElementById('deposit-detail-screen');
+            detailScreen.classList.add('hidden');
+            detailScreen.classList.remove('flex');
+        }
+
+        function setDepositPreset(val) {
+            const input = document.getElementById('deposit-amount-input');
+            const current = parseFloat(input.value) || 0;
+            input.value = current + val;
+        }
+
+        function copyWalletAddress() {
+            const addr = document.getElementById('deposit-wallet-addr').textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = addr;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Deposit address copied to clipboard');
+        }
+
+        function confirmSimulatedDeposit() {
+            const amount = parseFloat(document.getElementById('deposit-amount-input').value);
+            if (isNaN(amount) || amount < 10) {
+                showToast('Minimum deposit amount is 10 USDT');
+                return;
+            }
+            accountBalance += amount;
+            updateAllBalanceDisplays();
+            closeDepositDetailScreen();
+            closeFullPaymentScreen();
+            showToast(`+${amount.toFixed(2)} USDT deposited successfully!`);
+        }
+
+        // ================= TRANSFER FLOW =================
+        function openTransferSheet() {
+            const backdrop = document.getElementById('sheet-backdrop');
+            const sheet = document.getElementById('transfer-sheet');
+            backdrop.classList.remove('hidden');
+            setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+            sheet.classList.remove('translate-y-full');
+        }
+
+        function handleTransferChoice(choice) {
+            if (choice === 'funding') {
+                closeAllSheets();
+                setTimeout(() => openMarginLockModal('Funding Wallet'), 180);
+            } else if (choice === 'crypto') {
+                document.getElementById('transfer-sheet').classList.add('translate-y-full');
+                document.getElementById('crypto-wallet-sheet').classList.remove('translate-y-full');
+            } else if (choice === 'between') {
+                closeAllSheets();
+                setTimeout(() => openInternalTransferModal('MT5 Pro # 253479081', `${accountBalance.toFixed(2)} USDT`), 180);
+            }
+        }
+
+        function backToTransferSheet() {
+            document.getElementById('crypto-wallet-sheet').classList.add('translate-y-full');
+            document.getElementById('transfer-sheet').classList.remove('translate-y-full');
+        }
+
+        function openInternalTransferModal(fromLabel, balText) {
+            closeAllSheets();
+            document.getElementById('int-transfer-from').textContent = `${fromLabel} (${balText})`;
+            const modal = document.getElementById('internal-transfer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInternalTransferModal() {
+            const modal = document.getElementById('internal-transfer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function submitInternalTransfer() {
+            const amt = parseFloat(document.getElementById('int-transfer-amount').value);
+            if (isNaN(amt) || amt <= 0) {
+                showToast('Enter a valid transfer amount');
+                return;
+            }
+            closeInternalTransferModal();
+            showToast(`Internal transfer of $${amt.toFixed(2)} submitted`);
+        }
+
+        function closeAllSheets() {
+            document.getElementById('withdraw-sheet').classList.add('translate-y-full');
+            document.getElementById('transfer-sheet').classList.add('translate-y-full');
+            document.getElementById('crypto-wallet-sheet').classList.add('translate-y-full');
+            const backdrop = document.getElementById('sheet-backdrop');
+            backdrop.classList.add('opacity-0');
+            setTimeout(() => backdrop.classList.add('hidden'), 250);
+        }
+
+        // ================= TRADE INSTRUMENTS & ORDER EXECUTION =================
+        function filterTradeCategory(cat, btnEl) {
+            activeTradeFilter = cat;
+            document.querySelectorAll('.trade-cat-btn').forEach(b => {
+                b.classList.remove('text-white', 'font-semibold', 'border-white');
+                b.classList.add('text-apex-muted', 'font-medium', 'border-transparent');
+            });
+            btnEl.classList.remove('text-apex-muted', 'font-medium', 'border-transparent');
+            btnEl.classList.add('text-white', 'font-semibold', 'border-white');
+            renderTradeInstruments();
+        }
+
+        function toggleTradeSearch() {
+            const box = document.getElementById('trade-search-box');
+            box.classList.toggle('hidden');
+            if (!box.classList.contains('hidden')) {
+                document.getElementById('trade-search-input').focus();
+            }
+        }
+
+        function renderTradeInstruments() {
+            const container = document.getElementById('trade-instruments-list');
+            const query = (document.getElementById('trade-search-input')?.value || '').toLowerCase();
+            container.innerHTML = '';
+
+            const filtered = instrumentsData.filter(item => {
+                const matchesCat = activeTradeFilter === 'all' || item.cat === activeTradeFilter;
+                const matchesQuery = item.symbol.toLowerCase().includes(query) || item.name.toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            filtered.forEach(item => {
+                const strokeColor = item.up ? '#0ECB81' : '#F6465D';
+                const changeColor = item.up ? 'text-apex-green' : 'text-apex-red';
+                const arrow = item.up ? '↑' : '↓';
+                const decimals = item.price < 10 ? 4 : 2;
+
+                const card = document.createElement('div');
+                card.onclick = () => openOrderModal(item.symbol);
+                card.className = 'bg-apex-card hover:bg-apex-surface border border-apex-border rounded-2xl p-4 flex items-center justify-between cursor-pointer transition-colors';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full ${item.iconBg} flex items-center justify-center text-sm flex-shrink-0">
+                            <i class="${item.icon}"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-bold text-white text-[14px]">${item.symbol}</span>
+                                <span class="flex gap-0.5">
+                                    <i class="w-1 h-2.5 bg-apex-red rounded-xs"></i>
+                                    <i class="w-1 h-2.5 bg-apex-red rounded-xs"></i>
+                                </span>
+                            </div>
+                            <p class="text-[12px] text-apex-muted">${item.name}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3.5">
+                        <svg class="w-14 h-6 fill-none" viewBox="0 0 60 20">
+                            <path d="${item.spark}" stroke="${strokeColor}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <div class="text-right min-w-[68px]">
+                            <div class="font-bold text-white text-[14px]">${item.price.toFixed(decimals)}</div>
+                            <div class="text-[11px] font-semibold ${changeColor}">${arrow} ${Math.abs(item.change).toFixed(2)}%</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openOrderModal(symbol) {
+            const inst = instrumentsData.find(i => i.symbol === symbol) || instrumentsData[0];
+            selectedTradeInstrument = inst;
+            const decimals = inst.price < 10 ? 4 : 2;
+            const spread = inst.price < 10 ? 0.0002 : 0.30;
+
+            document.getElementById('order-modal-symbol').textContent = inst.symbol;
+            document.getElementById('order-modal-desc').textContent = `${inst.name} • Instant Execution`;
+            document.getElementById('order-bid-price').textContent = (inst.price - spread).toFixed(decimals);
+            document.getElementById('order-ask-price').textContent = inst.price.toFixed(decimals);
+
+            const modal = document.getElementById('order-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeOrderModal() {
+            const modal = document.getElementById('order-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function adjustLot(delta) {
+            const input = document.getElementById('order-lot-input');
+            let val = Math.max(0.01, (parseFloat(input.value) || 0.10) + delta);
+            input.value = val.toFixed(2);
+            document.getElementById('order-req-margin').textContent = `$${(val * 134.2).toFixed(2)}`;
+        }
+
+        function executeMockTrade(side) {
+            const lots = parseFloat(document.getElementById('order-lot-input').value) || 0.10;
+            const inst = selectedTradeInstrument;
+            const pnl = (Math.random() * 8 - 2).toFixed(2);
+            
+            openOrders.unshift({
+                id: Math.floor(100000 + Math.random() * 900000),
+                symbol: inst.symbol,
+                side: side,
+                lots: lots.toFixed(2),
+                openPrice: inst.price,
+                pnl: parseFloat(pnl)
+            });
+
+            closeOrderModal();
+            renderOpenOrders();
+            switchTab('accounts');
+            showToast(`${side} ${lots.toFixed(2)} ${inst.symbol} executed`);
+        }
+
+        function renderOpenOrders() {
+            const emptyView = document.getElementById('empty-orders-view');
+            const listEl = document.getElementById('active-orders-list');
+            const badge = document.getElementById('open-orders-badge');
+
+            if (openOrders.length === 0) {
+                emptyView.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                badge.classList.add('hidden');
+                return;
+            }
+
+            emptyView.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            badge.classList.remove('hidden');
+            badge.textContent = openOrders.length;
+
+            listEl.innerHTML = '';
+            openOrders.forEach((ord, idx) => {
+                const pnlPositive = ord.pnl >= 0;
+                const decimals = ord.openPrice < 10 ? 4 : 2;
+                const card = document.createElement('div');
+                card.className = 'bg-apex-card border border-apex-border rounded-2xl p-3.5 flex items-center justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-white text-sm">${ord.symbol}</span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded ${ord.side === 'BUY' ? 'bg-apex-green/15 text-apex-green' : 'bg-apex-red/15 text-apex-red'}">${ord.side} ${ord.lots}</span>
+                        </div>
+                        <p class="text-[11px] text-apex-muted mt-1">Open @ ${ord.openPrice.toFixed(decimals)}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            <div class="text-sm font-extrabold ${pnlPositive ? 'text-apex-green' : 'text-apex-red'}">${pnlPositive ? '+' : ''}${ord.pnl.toFixed(2)} USD</div>
+                            <button onclick="closeSingleOrder(${idx})" class="text-[11px] text-apex-yellow hover:underline mt-0.5">Close Position</button>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function closeSingleOrder(index) {
+            const ord = openOrders[index];
+            accountBalance += ord.pnl;
+            openOrders.splice(index, 1);
+            updateAllBalanceDisplays();
+            renderOpenOrders();
+            showToast(`Closed ${ord.symbol} (${ord.pnl >= 0 ? '+' : ''}${ord.pnl.toFixed(2)} USD)`);
+        }
+
+        function switchOrderTab(tab) {
+            ['open', 'pending', 'closed'].forEach(t => {
+                const btn = document.getElementById(`order-tab-${t}`);
+                if (t === tab) {
+                    btn.classList.remove('text-apex-muted', 'border-transparent');
+                    btn.classList.add('text-white', 'border-white', 'font-semibold');
+                } else {
+                    btn.classList.remove('text-white', 'border-white', 'font-semibold');
+                    btn.classList.add('text-apex-muted', 'border-transparent');
+                }
+            });
+            if (tab !== 'open') {
+                showToast(`No ${tab} orders found`);
+            }
+        }
+
+        // ================= PROFILE & UTILITY HELPERS =================
+        function toggleEmailMask() {
+            isEmailUnmasked = !isEmailUnmasked;
+            const txt = document.getElementById('profile-email-text');
+            const eye = document.getElementById('profile-email-eye');
+            if (isEmailUnmasked) {
+                txt.textContent = 'k.basit.trader@gmail.com';
+                eye.className = 'fa-regular fa-eye text-apex-yellow';
+            } else {
+                txt.textContent = '******@*****.***';
+                eye.className = 'fa-regular fa-eye-slash text-apex-muted';
+            }
+        }
+
+        function openAccountDetailsModal() {
+            switchAccountDetailTab('settings');
+            const screen = document.getElementById('account-settings-screen');
+            screen.classList.remove('hidden');
+            screen.classList.add('flex');
+        }
+
+        function closeAccountSettingsScreen() {
+            const screen = document.getElementById('account-settings-screen');
+            screen.classList.add('hidden');
+            screen.classList.remove('flex');
+        }
+
+        function switchAccountDetailTab(tab) {
+            const fundsTab = document.getElementById('acc-detail-tab-funds');
+            const settingsTab = document.getElementById('acc-detail-tab-settings');
+            const fundsView = document.getElementById('acc-detail-view-funds');
+            const settingsView = document.getElementById('acc-detail-view-settings');
+
+            if (tab === 'funds') {
+                fundsTab.classList.remove('text-apex-muted', 'border-transparent', 'font-medium');
+                fundsTab.classList.add('text-white', 'border-white', 'font-semibold');
+                settingsTab.classList.remove('text-white', 'border-white', 'font-semibold');
+                settingsTab.classList.add('text-apex-muted', 'border-transparent', 'font-medium');
+                fundsView.classList.remove('hidden');
+                settingsView.classList.add('hidden');
+            } else {
+                settingsTab.classList.remove('text-apex-muted', 'border-transparent', 'font-medium');
+                settingsTab.classList.add('text-white', 'border-white', 'font-semibold');
+                fundsTab.classList.remove('text-white', 'border-white', 'font-semibold');
+                fundsTab.classList.add('text-apex-muted', 'border-transparent', 'font-medium');
+                settingsView.classList.remove('hidden');
+                fundsView.classList.add('hidden');
+            }
+        }
+
+        function copySettingField(val, label) {
+            const tempInput = document.createElement('input');
+            tempInput.value = val;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`${label} copied`);
+        }
+
+        function openNicknameModal() {
+            showToast('Nickname: Khawaja Muhammad Basit');
+        }
+
+        function openLeverageModal() {
+            const modal = document.getElementById('leverage-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function selectLeverage(lev) {
+            document.getElementById('settings-leverage-val').textContent = lev;
+            const sub = document.getElementById('main-leverage-sub');
+            if (sub) sub.textContent = lev;
+            closeSubSettingModal('leverage-modal');
+            showToast(`Max leverage updated to ${lev}`);
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById('new-mt5-password').value = '';
+            const modal = document.getElementById('password-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function saveNewTradingPassword() {
+            const pwd = document.getElementById('new-mt5-password').value;
+            if (!pwd || pwd.length < 6) {
+                showToast('Password must be at least 6 characters');
+                return;
+            }
+            closeSubSettingModal('password-modal');
+            showToast('MT5 trading password updated');
+        }
+
+        function openTradingLogModal() {
+            const modal = document.getElementById('trading-log-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSubSettingModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openNotificationsModal() {
+            showToast('Margin Lock Active until 1 January 2027');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const pill = document.getElementById('toast-pill');
+            document.getElementById('toast-message').textContent = msg;
+            pill.classList.remove('hidden');
+            pill.classList.add('flex');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                pill.classList.add('hidden');
+                pill.classList.remove('flex');
+            }, 2800);
+        }
+
+        // ================= SIMULATED REAL-TIME PRICE TICKS =================
+        function startLivePriceSimulation() {
+            setInterval(() => {
+                instrumentsData.forEach(inst => {
+                    const deltaPct = (Math.random() - 0.49) * 0.0015;
+                    inst.price = Math.max(0.0001, inst.price * (1 + deltaPct));
+                    inst.up = deltaPct >= 0;
+                });
+
+                // Update watch cards on Accounts screen
+                const btc = instrumentsData.find(i => i.symbol === 'BTC/USD');
+                const eth = instrumentsData.find(i => i.symbol === 'ETH/USD');
+                const xau = instrumentsData.find(i => i.symbol === 'XAU/USD');
+                const eur = instrumentsData.find(i => i.symbol === 'EUR/USD');
+
+                if (btc) document.getElementById('watch-btc-price').textContent = btc.price.toFixed(2);
+                if (eth) document.getElementById('watch-eth-price').textContent = eth.price.toFixed(2);
+                if (xau) document.getElementById('watch-xau-price').textContent = xau.price.toFixed(2);
+                if (eur) document.getElementById('watch-eur-price').textContent = eur.price.toFixed(4);
+
+                // Refresh Trade tab if currently visible
+                if (document.getElementById('view-trade').classList.contains('active')) {
+                    renderTradeInstruments();
+                }
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
